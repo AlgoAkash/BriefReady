@@ -15,7 +15,7 @@ An evidence-first review workspace for freelancers, small agencies, and students
 
 No account/login, paid AI, external AI calls or database. The server processes inputs in memory. Do not paste confidential client material into a publicly hosted instance. The application creates no telemetry by design; hosting infrastructure may have its own logging.
 
-## Stack and architecture
+## Stack and architecture 
 
 React 19, Vite 6, Tailwind CSS 4, Lucide icons. Java 21, Spring Boot 3.5.8, embedded Tomcat, Jakarta Validation. JUnit 5, Node test runner, optional Playwright browser smoke tests.
 
