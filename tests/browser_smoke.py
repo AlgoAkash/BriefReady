@@ -1,0 +1,57 @@
+"""Run after starting the integrated app; Python Playwright + Chromium are required."""
+import os
+from playwright.sync_api import sync_playwright, expect
+base=os.environ.get('BRIEFREADY_URL','http://127.0.0.1:8080')
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
+ ctx=browser.new_context(viewport={'width':1440,'height':960},permissions=['clipboard-read','clipboard-write'])
+ page=ctx.new_page()
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(base)
+ expect(page.get_by_role('heading',name='Clarity before commitment.')).to_be_visible()
+ expect(page.get_by_role('button',name='Analyze request')).to_be_disabled()
+ page.get_by_role('button',name='Portfolio site',exact=True).click()
+ page.get_by_role('button',name='Analyze request').click()
+ expect(page.get_by_role('heading',name='Make decisions visible.')).to_be_visible(timeout=15000)
+ expect(page.get_by_text('Need it ASAP.',exact=True).first).to_be_visible()
+ page.locator('.requirement').filter(has=page.get_by_role('heading',name='Delivery date',exact=True)).get_by_role('button',name='View source').click()
+ expect(page.locator('mark')).to_have_text('Need it ASAP.')
+ page.locator('.stat.unclear').click()
+ assert page.locator('.requirement').count()>0
+ assert page.locator('.requirement .badge.confirmed').count()==0
+ page.locator('.stat.unclear').click()
+ budget=page.locator('.requirement').filter(has=page.get_by_role('heading',name='Budget',exact=True))
+ budget.get_by_role('button',name='Add reviewer decision').click()
+ budget.locator('input[type=text], input:not([type])').first.fill('₹25000')
+ budget.get_by_role('checkbox').check()
+ expect(budget.locator('.badge')).to_have_text('Reviewer input')
+ page.get_by_role('button',name='Open brief').click()
+ expect(page.locator('#brief')).to_contain_text('') # textarea value verified below
+ assert 'reviewer input, not original evidence' in page.locator('#brief').input_value()
+ assert 'Deadline: TBD' not in page.locator('#brief').input_value() # actual field label Delivery date
+ assert 'Delivery date: TBD' in page.locator('#brief').input_value()
+ old=page.locator('#brief').input_value()
+ page.locator('#brief').fill(old+'\nReviewer note: follow up.')
+ page.get_by_role('button',name='Copy brief').click()
+ expect(page.get_by_role('status')).to_contain_text('Copied')
+ assert 'Reviewer note: follow up.' in page.evaluate('navigator.clipboard.readText()')
+ with page.expect_download() as d:page.get_by_role('button',name='.txt').click()
+ assert d.value.suggested_filename=='BriefReady-draft.txt'
+ page.get_by_role('button',name='Reset edits').click()
+ assert 'Reviewer note: follow up.' not in page.locator('#brief').input_value()
+ page.get_by_role('button',name='Review requirements').click()
+ if os.environ.get('SCREENSHOT'):page.screenshot(path=os.environ['SCREENSHOT'],full_page=False)
+ mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+ mobile.goto(base)
+ mobile.get_by_role('button',name='Conflicting request').click()
+ mobile.get_by_role('button',name='Analyze request').click()
+ expect(mobile.get_by_role('heading',name='Make decisions visible.')).to_be_visible(timeout=15000)
+ assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ expect(mobile.locator('.requirement').filter(has=mobile.get_by_role('heading',name='Budget',exact=True)).first.locator('.badge')).to_have_text('Unclear')
+ if os.environ.get('MOBILE_SCREENSHOT'):mobile.screenshot(path=os.environ['MOBILE_SCREENSHOT'],full_page=False)
+ page.get_by_role('button',name='Clear session').click()
+ expect(page.locator('#request')).to_have_value('')
+ expect(page.get_by_role('heading',name='Make decisions visible.')).to_have_count(0)
+ assert not errors,errors
+ browser.close()
+ print('PASS: desktop input, results, source highlighting, filters, manual confirmation, editable brief, clipboard, download, reset, mobile overflow, conflicting budget, clear session.')
