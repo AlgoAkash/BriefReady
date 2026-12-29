@@ -1,5 +1,5 @@
 # BriefReady
-**TeamOmega | CodeOfDuty Round 2 | December 2026**
+**TeamOmega | CodeOfDuty  Round 2 | December 2026**
 
 An evidence-first review workspace for freelancers, small agencies, and students. Turn an unstructured request into a draft brief, distinguish what is confirmed from what still needs clarification, show exact original text, and export a checklist and questions.
 
